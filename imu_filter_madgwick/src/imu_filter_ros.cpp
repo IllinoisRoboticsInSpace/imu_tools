@@ -34,36 +34,38 @@ using namespace std::chrono_literals;
 using namespace rclcpp;
 using namespace std::placeholders;
 
-ImuFilterMadgwickRos::ImuFilterMadgwickRos(const rclcpp::NodeOptions &options)
+ImuFilterMadgwickRos::ImuFilterMadgwickRos(const rclcpp::NodeOptions& options)
     : BaseNode("imu_filter_madgwick", options),
       tf_broadcaster_(this),
       initialized_(false)
 {
     RCLCPP_INFO(get_logger(), "Starting ImuFilter");
 
-    // **** get paramters
-    declare_parameter("stateless", false);
+    // **** get parameters
+    auto descriptor = rcl_interfaces::msg::ParameterDescriptor();
+    descriptor.read_only = true;
+    declare_parameter("stateless", false, descriptor);
     get_parameter("stateless", stateless_);
-    declare_parameter("use_mag", true);
+    declare_parameter("use_mag", true, descriptor);
     get_parameter("use_mag", use_mag_);
-    declare_parameter("publish_tf", true);
+    declare_parameter("publish_tf", true, descriptor);
     get_parameter("publish_tf", publish_tf_);
-    declare_parameter("reverse_tf", false);
+    declare_parameter("reverse_tf", false, descriptor);
     get_parameter("reverse_tf", reverse_tf_);
-    declare_parameter("fixed_frame", "odom");
+    declare_parameter("fixed_frame", "odom", descriptor);
     get_parameter("fixed_frame", fixed_frame_);
-    declare_parameter("constant_dt", 0.0);
+    declare_parameter("constant_dt", 0.0, descriptor);
     get_parameter("constant_dt", constant_dt_);
-    declare_parameter("remove_gravity_vector", false);
+    declare_parameter("remove_gravity_vector", false, descriptor);
     get_parameter("remove_gravity_vector", remove_gravity_vector_);
-    declare_parameter("publish_debug_topics", false);
+    declare_parameter("publish_debug_topics", false, descriptor);
     get_parameter("publish_debug_topics", publish_debug_topics_);
 
     double yaw_offset = 0.0;
-    declare_parameter("yaw_offset", 0.0);
+    declare_parameter("yaw_offset", 0.0, descriptor);
     get_parameter("yaw_offset", yaw_offset);
     double declination = 0.0;
-    declare_parameter("declination", 0.0);
+    declare_parameter("declination", 0.0, descriptor);
     get_parameter("declination", declination);
 
     // create yaw offset quaternion
@@ -73,7 +75,7 @@ ImuFilterMadgwickRos::ImuFilterMadgwickRos(const rclcpp::NodeOptions &options)
         yaw_offset_total_);  // Create this quaternion for yaw offset (radians)
 
     std::string world_frame;
-    declare_parameter("world_frame", "enu");
+    declare_parameter("world_frame", "enu", descriptor);
     get_parameter("world_frame", world_frame);
     if (world_frame == "ned")
     {
@@ -223,8 +225,8 @@ void ImuFilterMadgwickRos::imuCallback(ImuMsg::ConstSharedPtr imu_msg_raw)
 {
     std::lock_guard<std::mutex> lock(mutex_);
 
-    const geometry_msgs::msg::Vector3 &ang_vel = imu_msg_raw->angular_velocity;
-    const geometry_msgs::msg::Vector3 &lin_acc =
+    const geometry_msgs::msg::Vector3& ang_vel = imu_msg_raw->angular_velocity;
+    const geometry_msgs::msg::Vector3& lin_acc =
         imu_msg_raw->linear_acceleration;
 
     rclcpp::Clock steady_clock(RCL_STEADY_TIME);  // for throttle logger message
@@ -288,10 +290,10 @@ void ImuFilterMadgwickRos::imuMagCallback(ImuMsg::ConstSharedPtr imu_msg_raw,
 {
     std::lock_guard<std::mutex> lock(mutex_);
 
-    const geometry_msgs::msg::Vector3 &ang_vel = imu_msg_raw->angular_velocity;
-    const geometry_msgs::msg::Vector3 &lin_acc =
+    const geometry_msgs::msg::Vector3& ang_vel = imu_msg_raw->angular_velocity;
+    const geometry_msgs::msg::Vector3& lin_acc =
         imu_msg_raw->linear_acceleration;
-    const geometry_msgs::msg::Vector3 &mag_fld = mag_msg->magnetic_field;
+    const geometry_msgs::msg::Vector3& mag_fld = mag_msg->magnetic_field;
 
     rclcpp::Time time = imu_msg_raw->header.stamp;
     imu_frame_ = imu_msg_raw->header.frame_id;
@@ -421,8 +423,8 @@ void ImuFilterMadgwickRos::publishTransform(ImuMsg::ConstSharedPtr imu_msg_raw)
  * @param q2 quaternion z component
  * @param q3 quaternion w component
  **/
-void ImuFilterMadgwickRos::applyYawOffset(double &q0, double &q1, double &q2,
-                                          double &q3)
+void ImuFilterMadgwickRos::applyYawOffset(double& q0, double& q1, double& q2,
+                                          double& q3)
 {
     if (yaw_offset_total_ != 0.0)
     {
@@ -484,7 +486,7 @@ void ImuFilterMadgwickRos::publishFilteredMsg(
     }
 }
 
-void ImuFilterMadgwickRos::publishRawMsg(const rclcpp::Time &t, float roll,
+void ImuFilterMadgwickRos::publishRawMsg(const rclcpp::Time& t, float roll,
                                          float pitch, float yaw)
 {
     geometry_msgs::msg::Vector3Stamped rpy;
@@ -502,11 +504,11 @@ void ImuFilterMadgwickRos::reconfigCallback(
     double gain, zeta;
     std::lock_guard<std::mutex> lock(mutex_);
 
-    for (auto &changed_parameter : event->changed_parameters)
+    for (auto& changed_parameter : event->changed_parameters)
     {
-        const auto &type = changed_parameter.value.type;
-        const auto &name = changed_parameter.name;
-        const auto &value = changed_parameter.value;
+        const auto& type = changed_parameter.value.type;
+        const auto& name = changed_parameter.name;
+        const auto& value = changed_parameter.value;
 
         if (type == ParameterType::PARAMETER_DOUBLE)
         {
@@ -541,12 +543,14 @@ void ImuFilterMadgwickRos::reconfigCallback(
 void ImuFilterMadgwickRos::checkTopicsTimerCallback()
 {
     if (use_mag_)
-        RCLCPP_WARN_STREAM(
-            get_logger(),
-            "Still waiting for data on topics /imu/data_raw and /imu/mag...");
-    else
         RCLCPP_WARN_STREAM(get_logger(),
-                           "Still waiting for data on topic /imu/data_raw...");
+                           "Still waiting for data on topics "
+                               << imu_subscriber_->getTopic() << " and "
+                               << mag_subscriber_->getTopic() << "...");
+    else
+        RCLCPP_WARN_STREAM(get_logger(), "Still waiting for data on topic "
+                                             << imu_subscriber_->getTopic()
+                                             << "...");
 }
 
 #include "rclcpp_components/register_node_macro.hpp"

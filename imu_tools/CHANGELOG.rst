@@ -2,6 +2,17 @@
 Changelog for package imu_tools
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.1.6 (2026-09-17)
+------------------
+* Use SPDX license tags in package.xml (`#235 <https://github.com/CCNYRoboticsLab/imu_tools/issues/235>`_)
+* Contributors: Michal Sojka
+
+2.1.5 (2024-10-01)
+------------------
+
+2.1.4 (2024-04-26)
+------------------
+
 2.1.3 (2022-12-07)
 ------------------
 
